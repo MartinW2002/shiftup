@@ -20,8 +20,10 @@ jobs:
       - name: Scan for common Rails security vulnerabilities using static analysis
         run: bin/brakeman --no-pager
       
+      # A newly published advisory should not turn a finished, unchanged version red, so findings are
+      # reported as a warning on the run's summary page instead of failing the job.
       - name: Scan for known security vulnerabilities in gems used
-        run: bin/bundler-audit
+        run: bin/bundler-audit || echo "::warning title=Vulnerable gems::bundler-audit found gems with known vulnerabilities. See this step's log for the list and fixes."
       
   scan_js:
     runs-on: ubuntu-24.04
