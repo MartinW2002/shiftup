@@ -114,6 +114,13 @@ The US1 capacity rule ("never more confirmed than capacity, even under concurren
 
 ## Acknowledgements
 
-- Claude Code has been used to generate code for this project using model Opus 5.5.
+- **AI assistance:** Claude Code (model Opus 5.5) was used throughout the project to:
+  - generate application code, RSpec specs and Cucumber features
+  - debug, review the code, and check the project against the specification and proposal
+  - write this README
+
+  The team reviewed and tested the result and is responsible for it.
+- **Demo video:** recorded by a Playwright script that drives the app. The narration is a synthetic voice
+  (Microsoft neural text-to-speech, en-GB-SoniaNeural, via edge-tts).
 - Built on Ruby on Rails and the libraries in the `Gemfile`, notably Devise, Pundit, RSpec, Cucumber,
   Capybara, FactoryBot, Shoulda Matchers and SimpleCov. Skeleton from `rails new`; Devise views from its generator.
