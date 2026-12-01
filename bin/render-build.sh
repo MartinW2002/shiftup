@@ -8,5 +8,6 @@ bin/rails assets:clean
 
 # Render's free tier has no pre-deploy step, so migrations run during the build.
 bin/rails db:migrate
-# Seeds are idempotent: they create the demo organizations and accounts only if missing.
-bin/rails db:seed
+# Every deploy resets the data to the demo data (db/seeds.rb), with upcoming shifts starting about
+# six weeks later, so the README walkthrough works on the live site. Anything created there is erased.
+bin/rails demo:reset

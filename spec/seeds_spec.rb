@@ -1,8 +1,9 @@
 require 'rails_helper'
 
-# The seeds run on every Render deploy, so they must be safe to run repeatedly.
+# The seeds load the demo data, locally and on every deploy (demo:reset), so they must be safe to run
+# repeatedly and keep the README walkthrough working for weeks after a deploy.
 RSpec.describe "Demo seed data" do
-  # Seeded shifts are placed relative to the next Saturday; a fixed Monday keeps the examples deterministic.
+  # Seeded shifts are placed relative to Saturdays; a fixed Monday keeps the examples deterministic.
   before { travel_to(Time.zone.parse("2026-11-02 10:00")) }
   after { travel_back }
 
@@ -32,8 +33,8 @@ RSpec.describe "Demo seed data" do
     seed
 
     volunteer = User.find_by!(email: "volunteer1@example.com")
-    lake = Activity.find_by!(title: "Lake Clean-up").shifts.order(:starts_at).first
-    tutoring = Activity.find_by!(title: "Weekend Maths Tutoring").shifts.order(:starts_at).first
+    lake = Activity.find_by!(title: "Lake Clean-up").shifts.upcoming.first
+    tutoring = Activity.find_by!(title: "Weekend Maths Tutoring").shifts.upcoming.first
     expect(volunteer.organizations.count).to eq(2)
     expect(lake.overlaps?(tutoring)).to be true
   end
@@ -60,6 +61,29 @@ RSpec.describe "Demo seed data" do
     expect(past.signups.first.update(attendance: :present)).to be true
   end
 
+  it "starts every upcoming shift at least six weeks after the seeds run, on into the following month" do
+    seed
+
+    upcoming = Shift.upcoming.to_a
+    expect(upcoming.map(&:starts_at).min).to be >= 6.weeks.from_now
+    expect(upcoming.map(&:starts_at).max).to be >= 6.weeks.from_now + 4.weeks
+    expect(upcoming.size).to be >= 20
+  end
+
+  it "includes a shift that runs past midnight" do
+    seed
+
+    expect(Shift.upcoming.any? { |shift| shift.ends_at.to_date > shift.starts_at.to_date }).to be true
+  end
+
+  it "gives Vera a past shift with recorded attendance" do
+    seed
+
+    vera = User.find_by!(email: "volunteer1@example.com")
+    past = Signup.joins(:shift).where(user: vera).where(shifts: { starts_at: ...Time.current })
+    expect(past.map(&:attendance)).to include("present")
+  end
+
   it "lets the demo accounts log in with the documented password" do
     seed
 
@@ -83,13 +107,15 @@ RSpec.describe "Demo seed data" do
 
   it "adds fresh upcoming shifts once the demo shifts are in the past" do
     seed
+    upcoming = Shift.upcoming.count
+    upcoming_signups = Signup.joins(:shift).merge(Shift.upcoming).count
 
-    travel 30.days
+    travel 20.weeks
     expect(Shift.upcoming).to be_empty
 
     seed
 
-    expect(Shift.upcoming.count).to eq(5)
-    expect(Signup.joins(:shift).merge(Shift.upcoming).count).to eq(3)
+    expect(Shift.upcoming.count).to eq(upcoming)
+    expect(Signup.joins(:shift).merge(Shift.upcoming).count).to eq(upcoming_signups)
   end
 end

@@ -58,10 +58,11 @@ volunteers sign up within capacity, and cancellations are refilled from an order
 | Removal | Before a shift starts, its organization's organizers can remove a confirmed volunteer or someone on the waiting list (`ShiftRemoval`). It works like a cancellation, so a freed place goes to the next eligible volunteer. The removed volunteer sees a one-time notice on their next page (`signups.removed_at` / `removal_notified_at`). |
 | Leaving | Volunteers can leave an organization; organizers cannot. Leaving cancels the volunteer's upcoming shifts and waiting list places there (the confirmation dialog lists them first), and each freed place goes to the next eligible volunteer on the waiting list. Past sign-ups and attendance records are kept. |
 | Attendance | Recorded only for confirmed volunteers, only once the shift has started, and only by the organization's organizers. |
-| Authorization | Only the owning organization's organizers can edit activities, shifts or attendance, and only members can see or sign up for an organization's shifts. Enforced on the server with Pundit. |
+| Authorization | Only the owning organization's organizers can edit activities, shifts or attendance, or remove volunteers from a shift, and only members can see or sign up for an organization's shifts. Enforced on the server with Pundit. |
 
-**Concurrency.** Sign-ups, cancellations and capacity changes go through `ShiftSignup`, `ShiftCancellation`
-and `ShiftPromotion` ([app/services/](app/services/)). Each locks the shift row and then the volunteers
+**Concurrency.** Sign-ups, cancellations, removals, capacity changes and leaving an organization go through
+`ShiftSignup`, `ShiftCancellation`, `ShiftRemoval`, `MembershipCancellation` and `ShiftPromotion`
+([app/services/](app/services/)). Each locks the shift row and then the volunteers
 involved (`SELECT ... FOR UPDATE`) while it checks the rules and changes sign-ups. Simultaneous requests for
 the same shift, or by the same volunteer, therefore run one at a time. Volunteers are always locked in
 ascending id order after a single shift, so two requests can wait for each other but never deadlock. The
@@ -70,14 +71,14 @@ waiting-list order.
 
 ## Runtime versions
 
-- Ruby 3.3.8 (see `.ruby-version`)
+- Ruby 3.3.14 (see `.ruby-version`; the proposal planned 3.3.8, which was upgraded for a security fix)
 - Rails 8.1.4.1
 - PostgreSQL 17 (any version from 14 works)
 - Devise 5.0, Pundit 2.5, RSpec Rails 8.0, Cucumber Rails 4.1, SimpleCov 1.3
 
 ## Local setup
 
-Prerequisites: Ruby 3.3.8 and a running PostgreSQL server. On Ubuntu or WSL:
+Prerequisites: Ruby 3.3.14 and a running PostgreSQL server. On Ubuntu or WSL:
 
 ```bash
 sudo apt install postgresql libpq-dev
@@ -99,8 +100,9 @@ If PostgreSQL needs a password or runs elsewhere, set `DATABASE_URL`, for exampl
 ### Seed demo data
 
 ```bash
-bin/rails db:seed    # safe to run more than once
-bin/rails db:reset   # drop, recreate and reseed
+bin/rails db:seed      # safe to run more than once
+bin/rails demo:reset   # replace all data with the demo data (what every deploy does)
+bin/rails db:reset     # drop, recreate and reseed
 ```
 
 ### Run
@@ -120,6 +122,11 @@ All demo accounts use the password `password123`.
 | volunteer1@example.com | Volunteer in both organizations |
 | volunteer2@example.com | Volunteer in Green Campus Society |
 | volunteer3@example.com | Volunteer in Green Campus Society |
+
+The demo data is reset on every deploy. Its upcoming shifts start on the first Saturday at least six
+weeks after the deploy and repeat weekly for about a month after that; the past shifts for the attendance
+demo are on the Saturday before the deploy. Besides the walkthrough below, there are more weekly shifts,
+a Campus Garden Afternoon, and an Exam Revision Evening whose last session runs past midnight.
 
 Demo walkthrough with the seeded data:
 
@@ -157,8 +164,8 @@ bundle exec rspec
 COVERAGE_CHECK=1 bundle exec cucumber   # fails if merged line coverage is below 80%
 ```
 
-Current coverage: **100% of lines (708/708) and 100% of branches (233/233)**, from
-341 RSpec examples and 46 Cucumber scenarios. Each CI run uploads the HTML report as the `coverage` artifact.
+Current coverage: **100% of lines (714/714) and 100% of branches (233/233)**, from
+348 RSpec examples and 46 Cucumber scenarios. Each CI run uploads the HTML report as the `coverage` artifact.
 
 What the suites cover:
 
@@ -171,7 +178,7 @@ What the suites cover:
 | Organization isolation | `features/organization_access.feature`, `spec/requests/organizations_spec.rb`, `spec/policies/shift_policy_spec.rb` |
 | Joining and leaving organizations | `features/leave_organization.feature`, `spec/requests/memberships_spec.rb`, `spec/models/membership_spec.rb` |
 | Search and filters | `features/find_shifts.feature`, `spec/queries/shift_search_spec.rb` |
-| Demo data | `spec/seeds_spec.rb` |
+| Demo data and the reset on deploy | `spec/seeds_spec.rb`, `spec/tasks/demo_reset_spec.rb` |
 
 ## Continuous integration
 
@@ -195,7 +202,9 @@ coverage report is uploaded as a build artifact.
 ## Deployment
 
 Hosted on Render (web service, `render.yaml`) with the database on Neon PostgreSQL.
-`bin/render-build.sh` installs gems, precompiles assets, runs migrations and seeds the demo data.
+`bin/render-build.sh` installs gems, precompiles assets, runs migrations and resets the data to the demo
+data (`bin/rails demo:reset`, see [lib/tasks/demo.rake](lib/tasks/demo.rake)), so the walkthrough above
+always works on the live site after a deploy. Anything created on the live site is erased by the next deploy.
 Required environment variables: `DATABASE_URL` (Neon connection string) and `SECRET_KEY_BASE`
 (generated by Render).
 
@@ -225,8 +234,8 @@ requests"), and how **US2** forced a second iteration on it.
 ## Known limitations
 
 - No password reset. The demo deployment does not send email, so Devise's password recovery is turned off.
-- Demo shifts are dated relative to the day the seeds run (the coming Saturday). Each deploy runs the seeds,
-  which add a fresh set of shifts to an activity only once all of its demo shifts are in the past.
+- Demo shifts are dated relative to the last deploy (starting about six weeks later), and every deploy
+  resets the live data to the demo data.
 - Promotion and removal notices appear only inside ShiftUp (no email or push notifications).
 - An organizer cannot give a reason when removing someone, and a removed volunteer can sign up again.
 - There is no page for creating organizations or granting the organizer role. Both come from the seeds
