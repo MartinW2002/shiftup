@@ -11,7 +11,8 @@ within capacity, and cancellations are refilled from an ordered waiting list.
 - **Topic:** Option E, CUHK volunteer coordination
 - **Deployed URL:** https://shiftup.onrender.com (free instance: the first request after a quiet period can take a minute)
 - **Demo video (3 min):** https://shiftup.onrender.com/video
-- **CI run for the submitted version:** _TODO at submission: link the GitHub Actions run of the graded commit._
+- **CI run for the submitted version:** https://github.com/MartinW2002/shiftup/actions/runs/47287331429
+  (commit `9ffbd35`; the submitted commit only adds this link to the README)
 
 ## Features
 
