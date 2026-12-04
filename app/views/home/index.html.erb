@@ -3,6 +3,7 @@
 <section class="hero">
   <h1>ShiftUp</h1>
   <p class="lead">Volunteer coordination for student organizations: publish shifts, sign up within capacity, and refill cancellations from a fair waiting list.</p>
+  <p><%= link_to "Watch the 3-minute demo video", video_path %></p>
   <% unless user_signed_in? %>
     <div class="actions">
       <%= link_to "Create an account", new_user_registration_path, class: "button" %>

@@ -1,0 +1,17 @@
+<% content_for :title, "Demo video · ShiftUp" %>
+
+<h1>Demo video</h1>
+<p class="lead">A three-minute walkthrough of ShiftUp: signing up and the waiting list, an overlap that is refused,
+  cancelling and promotion, adding repeating shifts, recording attendance, and an access restriction.</p>
+
+<div class="video-frame">
+  <video controls preload="metadata" playsinline poster="<%= @poster_url %>" aria-label="ShiftUp demo video">
+    <source src="<%= @video_url %>" type="video/mp4">
+    Your browser cannot play this video. <%= link_to "Download it instead", @video_url %>.
+  </video>
+</div>
+
+<p class="muted video-notes">
+  Recorded by a Playwright script against the demo data, with captions; the narration is a synthetic voice.
+  <%= link_to "Download the MP4", @video_url, download: "shiftup-demo.mp4" %>.
+</p>
